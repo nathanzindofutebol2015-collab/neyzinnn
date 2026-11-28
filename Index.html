@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neyzinnn — Subway Surfers & LiveSplit</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #151922;
+      --border: #252b3b;
+      --accent: #f59e0b;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Cabeçalho */
+    header {
+      background: #11141c;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .logo { font-weight: 800; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+    .logo span { background: var(--accent); color: #000; padding: 2px 8px; border-radius: 4px; font-size: 0.85rem; }
+    input#search {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      width: 240px;
+    }
+
+    /* Grade de Mapas */
+    main { max-width: 1100px; width: 100%; margin: 24px auto; padding: 0 16px; flex: 1; }
+    h2 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .banner {
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: rgba(255,255,255,0.9);
+      text-align: center;
+      padding: 0 10px;
+    }
+    .card-body { padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .card-title { font-weight: 700; font-size: 0.95rem; }
+    .tag { background: rgba(245, 158, 11, 0.15); color: var(--accent); font-size: 0.7rem; font-weight: 700; padding: 3px 6px; border-radius: 4px; }
+
+    /* Tela do Jogo */
+    #player-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 50;
+      flex-direction: column;
+    }
+    .player-bar {
+      background: #11141c;
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    button.btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn-dark { background: #252b3b; color: #fff; }
+    iframe#game-frame { flex: 1; width: 100%; border: none; background: #000; }
+
+    /* Cronômetro LiveSplit Flutuante */
+    #livesplit {
+      position: fixed;
+      top: 56px;
+      right: 16px;
+      background: rgba(15, 18, 25, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      z-index: 100;
+      min-width: 170px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+      user-select: none;
+    }
+    .ls-header { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .ls-time {
+      font-family: 'Courier New', monospace;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #22c55e;
+      text-align: right;
+      margin: 4px 0;
+    }
+    .ls-time.paused { color: #eab308; }
+    .ls-controls { display: flex; gap: 6px; margin-top: 6px; }
+    .ls-controls button {
+      flex: 1;
+      padding: 4px;
+      font-size: 0.75rem;
+      border: 1px solid var(--border);
+      background: #1f2430;
+      color: #fff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .ls-controls button:hover { background: #2e3648; }
+    footer { text-align: center; padding: 16px; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+  <!-- Portal Principal -->
+  <header>
+    <div class="logo"><span>WEBGL</span> NEYZINNN</div>
+    <input type="text" id="search" placeholder="Buscar mapa..." oninput="renderMaps()" />
+  </header>
+
+  <main>
+    <h2>Neyzinnn — Biblioteca de Mapas & Speedrun</h2>
+    <div class="grid" id="map-grid"></div>
+  </main>
+
+  <footer>Neyzinnn Portal WebGL © 2026</footer>
+
+  <!-- Tela do Jogo + LiveSplit -->
+  <div id="player-screen">
+    <div class="player-bar">
+      <button class="btn btn-dark" onclick="closeGame()">← Voltar aos Mapas</button>
+      <span id="current-map-name" style="font-weight:700;">Mapa</span>
+      <button class="btn" onclick="toggleTimerVisibility()">Timer ON/OFF</button>
+    </div>
+    <iframe id="game-frame" allowfullscreen></iframe>
+
+    <!-- Cronômetro estilo LiveSplit -->
+    <div id="livesplit">
+      <div class="ls-header">
+        <span>Neyzinnn Split</span>
+        <span>[1] [3]</span>
+      </div>
+      <div class="ls-time" id="ls-display">00:00.00</div>
+      <div class="ls-controls">
+        <button onclick="startStopTimer()" id="ls-start-btn">Iniciar</button>
+        <button onclick="resetTimer()">Zerar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAPS = [
+      { name: "Subway Surfers (Classic)", tag: "UNLIMITED", color: "linear-gradient(135deg,#3b82f6,#1d4ed8)", url: "https://github.io" },
+      { name: "Havana", tag: "WORLD TOUR", color: "linear-gradient(135deg,#ec4899,#be185d)", url: "https://github.io" },
+      { name: "Zurich", tag: "WORLD TOUR", color: "linear-gradient(135deg,#10b981,#047857)", url: "https://github.io" },
+      { name: "Tokyo", tag: "WORLD TOUR", color: "linear-gradient(135deg,#f59e0b,#b45309)", url: "https://github.io" },
+      { name: "Beijing", tag: "TRAINING", color: "linear-gradient(135deg,#ef4444,#991b1b)", url: "https://github.io" },
+      { name: "Paris", tag: "CLASSIC", color: "linear-gradient(135deg,#8b5cf6,#5b21b6)", url: "https://github.io" },
+      { name: "New York", tag: "CLASSIC", color: "linear-gradient(135deg,#06b6d4,#0e7490)", url: "https://github.io" },
+      { name: "Rio de Janeiro", tag: "BRAZIL", color: "linear-gradient(135deg,#22c55e,#15803d)", url: "https://github.io" }
+    ];
+
+    function renderMaps() {
+      const q = document.getElementById("search").value.toLowerCase();
+      const grid = document.getElementById("map-grid");
+      grid.innerHTML = "";
+      MAPS.filter(m => m.name.toLowerCase().includes(q)).forEach(m => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.onclick = () => openGame(m);
+        card.innerHTML = `
+          <div class="banner" style="background:${m.color}">${m.name}</div>
+          <div class="card-body">
+            <span class="card-title">${m.name}</span>
+            <span class="tag">${m.tag}</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openGame(map) {
+      document.getElementById("current-map-name").textContent = "Neyzinnn — " + map.name;
+      document.getElementById("game-frame").src = map.url;
+      document.getElementById("player-screen").style.display = "flex";
+      resetTimer();
+    }
+
+    function closeGame() {
+      document.getElementById("game-frame").src = "";
+      document.getElementById("player-screen").style.display = "none";
+      resetTimer();
+    }
+
+    let timerInterval = null;
+    let startTime = 0;
+    let elapsed = 0;
+    let running = false;
+
+    function formatTime(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const seconds = String(totalSeconds % 60).padStart(2, "0");
+      const centis = String(Math.floor((ms % 1000) / 10)).padStart(2, "0");
+      return `${minutes}:${seconds}.${centis}`;
+    }
+
+    function startStopTimer() {
+      const display = document.getElementById("ls-display");
+      const btn = document.getElementById("ls-start-btn");
+      if (!running) {
+        running = true;
+        startTime = performance.now() - elapsed;
+        display.classList.remove("paused");
+        btn.textContent = "Pausar";
+        timerInterval = setInterval(() => {
+          elapsed = performance.now() - startTime;
+          display.textContent = formatTime(elapsed);
+        }, 30);
+      } else {
+        running = false;
+        clearInterval(timerInterval);
+        display.classList.add("paused");
+        btn.textContent = "Retomar";
+      }
+    }
+
+    function resetTimer() {
+      running = false;
+      clearInterval(timerInterval);
+      elapsed = 0;
+      const display = document.getElementById("ls-display");
+      display.textContent = "00:00.00";
+      display.classList.remove("paused");
+      document.getElementById("ls-start-btn").textContent = "Iniciar";
+    }
+
+    function toggleTimerVisibility() {
+      const el = document.getElementById("livesplit");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (document.getElementById("player-screen").style.display !== "flex") return;
+      if (e.key === "1") startStopTimer();
+      if (e.key === "3") resetTimer();
+    });
+
+    renderMaps();
+  </script>
+</body>
+</html>
