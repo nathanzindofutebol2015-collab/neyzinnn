@@ -11,15 +11,8 @@ export default async function handler(req, res) {
   if (!url || !key) return res.status(500).json({ error: 'Configuração do download incompleta.' });
   const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
   try {
-    // Create a short-lived URL, but do not reveal it unless the stock claim succeeds.
-    const signed = await fetch(`${url}/storage/v1/object/sign/downloads/DingDong_Menu.apk`, {
-      method: 'POST', headers, body: JSON.stringify({ expiresIn: 60 })
-    });
-    if (!signed.ok) throw new Error('Arquivo APK não encontrado no bucket privado downloads.');
-    const signedData = await signed.json();
-    const signedPath = signedData.signedURL || signedData.signedUrl;
-    if (!signedPath) throw new Error('O Supabase não retornou o link temporário.');
-
+    // O APK permanece no GitHub Releases. O servidor reserva uma unidade
+    // antes de devolver o endereço público do arquivo.
     const claim = await fetch(`${url}/rest/v1/rpc/claim_download`, {
       method: 'POST', headers, body: JSON.stringify({ p_visitor_id: visitorId })
     });
@@ -29,8 +22,10 @@ export default async function handler(req, res) {
     if (!row || row.allowed !== true) {
       return res.status(409).json({ error: 'Estoque esgotado ou esta unidade já foi utilizada neste navegador.' });
     }
-    const finalUrl = signedPath.startsWith('http') ? signedPath : `${url}/storage/v1${signedPath.startsWith('/') ? '' : '/'}${signedPath}`;
-    return res.status(200).json({ url: finalUrl, remaining: row.remaining });
+    return res.status(200).json({
+      url: 'https://github.com/nathanzindofutebol2015-collab/neyzinnn/releases/download/v1.0.0/DingDong_Menu.apk',
+      remaining: row.remaining
+    });
   } catch (error) {
     return res.status(500).json({ error: error.message || 'Erro ao liberar o download.' });
   }
